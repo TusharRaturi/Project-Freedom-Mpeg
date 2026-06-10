@@ -98,7 +98,7 @@ bool FillAvailable()
     return true;
 }
 
-void DrawVideoFrame(HWND hwnd, const uint8_t* frameData, int clientWidth, int clientHeight, int videoWidth, int videoHeight)
+void DrawVideoFrame_Old(HWND hwnd, const uint8_t* frameData, int clientWidth, int clientHeight, int videoWidth, int videoHeight)
 {
     HDC hdc = GetDC(hwnd);
 
@@ -112,6 +112,62 @@ void DrawVideoFrame(HWND hwnd, const uint8_t* frameData, int clientWidth, int cl
     bmi.bmiHeader.biCompression = BI_RGB;
 
     StretchDIBits(hdc, 0, 0, clientWidth, clientHeight, 0, 0, videoWidth, videoHeight, frameData, &bmi, DIB_RGB_COLORS, SRCCOPY);
+    ReleaseDC(hwnd, hdc);
+}
+
+void DrawVideoFrame(HWND hwnd, const uint8_t* frameData, int clientWidth, int clientHeight, int videoWidth, int videoHeight)
+{
+    HDC hdc = GetDC(hwnd);
+    
+    if (!hdc)
+    {
+        errLog << "Error: While trying to draw frame the HDC was invalid!" << std::endl;
+        return;
+    }
+
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth = videoWidth;
+    bmi.bmiHeader.biHeight = -videoHeight; // Negative to flip vertically
+    bmi.bmiHeader.biPlanes = 1;
+    bmi.bmiHeader.biBitCount = 24;
+    bmi.bmiHeader.biCompression = BI_RGB;
+
+    // We are creating the Off-screen buffer each frame. This can be improved...but...
+    HDC memDC = CreateCompatibleDC(hdc);
+    HBITMAP memBmp = CreateCompatibleBitmap(hdc, clientWidth, clientHeight);
+    HBITMAP oldBmp = (HBITMAP)SelectObject(memDC, memBmp);
+
+    // Clear the whole buffer to black
+    RECT rc = { 0, 0, clientWidth, clientHeight };
+    FillRect(memDC, &rc, (HBRUSH)GetStockObject(BLACK_BRUSH));
+
+    // Keep aspect ratio of the video intact
+    int destW = clientWidth;
+    int destH = (clientWidth * videoHeight) / videoWidth;
+
+    if (destH > clientHeight)
+    {
+        destH = clientHeight;
+        destW = (clientHeight * videoWidth) / videoHeight;
+    }
+
+    int destX = (clientWidth - destW) / 2;
+    int destY = (clientHeight - destH) / 2;
+
+    StretchDIBits(
+        memDC,
+        destX, destY, destW, destH,
+        0, 0, videoWidth, videoHeight,
+        frameData, &bmi, DIB_RGB_COLORS, SRCCOPY
+    );
+
+    BitBlt(hdc, 0, 0, clientWidth, clientHeight, memDC, 0, 0, SRCCOPY);
+
+    // Cleanup...each frame...
+    SelectObject(memDC, oldBmp);
+    DeleteObject(memBmp);
+    DeleteDC(memDC);
     ReleaseDC(hwnd, hdc);
 }
 
