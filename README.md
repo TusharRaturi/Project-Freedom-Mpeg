@@ -1,5 +1,5 @@
 # Project-Freedom-Mpeg
-This repo builds a replacement mpeg.dll for the game 'Project Freedom' that works on Windows 10. The original mpeg.dll was designed for older Windows versions. This prevented the cutscenes from working on Windows 10, and users had to play the game without cutscenes by manually deleting the Movies Folder!
+This repo builds a replacement mpeg.dll for the game 'Project Freedom' that works on Windows 10/11. The original mpeg.dll was designed for older Windows versions. This prevented the cutscenes from working on Windows 10/11, and users had to play the game without cutscenes by manually deleting the Movies Folder!
 
 To use this replacement mpeg.dll, compile this project (targeting x86, not x64) and generate the DLL, then replace the original mpeg.dll with this newly generated one in a FRESH install of Project Freedom (I suggest a fresh install so that the Movies folder is in its correct place with all the movies).
 
